@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Checkout Form — Validation & Discount</title>
+<style>
+  body{font-family:system-ui,Segoe UI,Roboto;max-width:840px;margin:30px auto;color:#222}
+  .card{display:flex;gap:20px}
+  .box{flex:1;padding:18px;border-radius:8px;background:#fafafa;border:1px solid #e5e5e5;box-shadow:0 4px 10px rgba(0,0,0,.04)}
+  label{display:block;margin:10px 0 6px;font-weight:600}
+  input[type="text"], input[type="email"], input[type="number"], textarea, select{width:100%;padding:8px;border:1px solid #ccc;border-radius:6px}
+  .small{font-size:0.9rem;color:#555}
+  .row{display:flex;gap:10px}
+  button{margin-top:12px;padding:8px 12px;border:0;border-radius:6px;background:#1e90ff;color:#fff;cursor:pointer}
+  .muted{color:#666;font-size:0.9rem}
+  .msg{margin-top:10px;padding:8px;border-radius:6px}
+  .err{background:#ffecec;color:#a33;border:1px solid #f5c6c6}
+  .ok{background:#e8f7e8;color:#1a7;border:1px solid #cfe9cf}
+</style>
+</head>
+<body>
+  <h1>Checkout — Validate & Apply Discount</h1>
+  <div class="card">
+    <div class="box">
+      <h3>Shipping & Contact</h3>
+      <form id="checkoutForm" novalidate>
+        <label for="name">Full name *</label>
+        <input id="name" name="name" type="text" placeholder="John Doe" required>
+        <label for="email">Email *</label>
+        <input id="email" name="email" type="email" placeholder="you@example.com" required>
+        <label for="phone">Phone (10 digits) *</label>
+        <input id="phone" name="phone" type="text" maxlength="10" placeholder="9876543210" required>
+        <label for="address">Address *</label>
+        <textarea id="address" name="address" rows="3" placeholder="Street, City, State, Pincode" required></textarea>
+        <label for="payment">Payment method *</label>
+        <select id="payment" name="payment">
+          <option value="card">Credit/Debit Card</option>
+          <option value="upi">UPI</option>
+          <option value="cod">Cash on Delivery</option>
+        </select>
+        <div id="cardFields" style="margin-top:10px">
+          <label for="card">Card number (16 digits) *</label>
+          <input id="card" type="text" maxlength="16" placeholder="4242424242424242">
+          <div class="row">
+            <div style="flex:1">
+              <label for="exp">Expiry (MM/YY) *</label>
+              <input id="exp" type="text" maxlength="5" placeholder="08/26">
+            </div>
+            <div style="width:120px">
+              <label for="cvv">CVV *</label>
+              <input id="cvv" type="text" maxlength="4" placeholder="123">
+            </div>
+          </div>
+        </div>
+        <div id="upiField" style="display:none;margin-top:10px">
+          <label for="upi">UPI ID (example: you@bank)</label>
+          <input id="upi" type="text" placeholder="you@bank">
+        </div>
+        <div style="margin-top:12px">
+          <button type="button" id="placeBtn">Place Order</button>
+        </div>
+        <div id="formMsg" class="msg" style="display:none"></div>
+      </form>
+    </div>
+    <div class="box">
+      <h3>Order Summary</h3>
+      <p class="muted">Sample items + total. You can apply a discount code.</p>
+      <p><strong>Items:</strong></p>
+      <ul class="small">
+        <li>Laptop — Rs50000</li>
+        <li>Mouse — Rs500</li>
+        <li>Keyboard — Rs1200</li>
+      </ul>
+      <p><label>Total (before discount)</label>
+      <input id="total" type="text" value="51700" readonly></p>
+      <label for="discount">Discount code</label>
+      <div class="row">
+        <input id="discount" placeholder="Enter code (e.g. SAVE10)">
+        <button id="apply">Apply</button>
+      </div>
+      <div id="discountMsg" class="msg" style="display:none"></div>
+      <p style="margin-top:12px"><strong>Final total: Rs<span id="final">51700</span></strong></p>
+      <p class="small muted">Valid code: <code>SAVE10</code> → gives 10% off</p>
+    </div>
+  </div>
+<script>
+  const payment = document.getElementById('payment');
+  const cardFields = document.getElementById('cardFields');
+  const upiField = document.getElementById('upiField');
+  const applyBtn = document.getElementById('apply');
+  const discountInput = document.getElementById('discount');
+  const discountMsg = document.getElementById('discountMsg');
+  const totalInput = document.getElementById('total');
+  const finalSpan = document.getElementById('final');
+  const placeBtn = document.getElementById('placeBtn');
+  const formMsg = document.getElementById('formMsg');
+  let baseTotal = Number(totalInput.value || 0);
+  let currentDiscount = 0;
+  function updateDisplay() {
+    const final = Math.round(baseTotal * (1 - currentDiscount) );
+    finalSpan.textContent = final.toLocaleString('en-IN');
+  }
+  payment.addEventListener('change', () => {
+    const v = payment.value;
+    cardFields.style.display = (v === 'card') ? 'block' : 'none';
+    upiField.style.display = (v === 'upi') ? 'block' : 'none';
+  });
+  applyBtn.addEventListener('click', (e) => {
+    e.preventDefault();
+    const code = (discountInput.value || '').trim().toUpperCase();
+    if(!code) {
+      discountMsg.style.display='block'; discountMsg.className='msg err'; discountMsg.textContent='Enter a discount code.';
+      return;
+    }
+    if(code === 'SAVE10') {
+      currentDiscount = 0.10; 
+      discountMsg.style.display='block'; discountMsg.className='msg ok'; discountMsg.textContent='Code valid — 10% applied.';
+      updateDisplay();
+    } else {
+      currentDiscount = 0;
+      discountMsg.style.display='block'; discountMsg.className='msg err'; discountMsg.textContent='Invalid code.';
+      updateDisplay();
+    }
+  });
+  function validEmail(email) {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  }
+  function isDigits(s){ return /^\d+$/.test(s||''); }
+  placeBtn.addEventListener('click', () => {
+    formMsg.style.display='none';
+    const name = document.getElementById('name').value.trim();
+    const email = document.getElementById('email').value.trim();
+    const phone = document.getElementById('phone').value.trim();
+    const address = document.getElementById('address').value.trim();
+    const pay = payment.value;
+    if(!name || !email || !phone || !address) {
+      formMsg.style.display='block'; formMsg.className='msg err'; formMsg.textContent='Please fill all required fields.';
+      return;
+    }
+    if(!validEmail(email)) {
+      formMsg.style.display='block'; formMsg.className='msg err'; formMsg.textContent='Please enter a valid email.';
+      return;
+    }
+    if(!isDigits(phone) || phone.length!==10) {
+      formMsg.style.display='block'; formMsg.className='msg err'; formMsg.textContent='Phone number must be 10 digits.';
+      return;
+    }
+    if(pay === 'card') {
+      const card = document.getElementById('card').value.replace(/\s+/g,'');
+      const exp = document.getElementById('exp').value.trim();
+      const cvv = document.getElementById('cvv').value.trim();
+      if(!isDigits(card) || card.length!==16) { formMsg.style.display='block'; formMsg.className='msg err'; formMsg.textContent='Enter a valid 16-digit card number.'; return; }
+      if(!/^(0[1-9]|1[0-2])\/\d{2}$/.test(exp)) { formMsg.style.display='block'; formMsg.className='msg err'; formMsg.textContent='Expiry must be MM/YY.'; return; }
+      if(!isDigits(cvv) || (cvv.length<3 || cvv.length>4)) { formMsg.style.display='block'; formMsg.className='msg err'; formMsg.textContent='Enter a valid CVV.'; return; }
+    } else if(pay === 'upi') {
+      const upi = document.getElementById('upi').value.trim();
+      if(!upi || !/@/.test(upi)) { formMsg.style.display='block'; formMsg.className='msg err'; formMsg.textContent='Enter a valid UPI ID (e.g. you@bank).'; return; }
+    }
+    const finalAmount = Math.round(baseTotal * (1 - currentDiscount) );
+    formMsg.style.display='block'; formMsg.className='msg ok';
+    formMsg.innerHTML = `Order placed successfully!<br>Thank you, ${name}. Amount charged: ₹${finalAmount.toLocaleString('en-IN')}.`;
+  });
+  updateDisplay();
+</script>
+</body>
+</html>
